@@ -1,0 +1,30 @@
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080f11;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#stats, #error, noscript {
+  position: fixed;
+  left: 16px;
+  bottom: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  color: #d6e5cb;
+  background: #080f11ed;
+  font: 12px/1.6 Consolas, monospace;
+  border: 1px solid #536a56;
+}
+
+#error {
+  color: #ffd1b6;
+  max-width: 640px;
+}

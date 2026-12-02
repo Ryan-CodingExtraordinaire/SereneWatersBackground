@@ -1,0 +1,11 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Serene Waters",
+  "Desc": "A quiet, coloured ASCII waterfall and forest pond. Grazing deer, fish, frogs, ripples, falling leaves and soft daylight. Silent, offline, with adjustable framing and a 30 FPS default.",
+  "Author": "Serene Waters",
+  "License": "See README.md",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--pause-event true",
+  "IsAbsolutePath": false
+}

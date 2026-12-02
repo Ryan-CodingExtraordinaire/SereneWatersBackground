@@ -1,0 +1,74 @@
+{
+  "sceneScale": {
+    "type": "slider",
+    "text": "Scene size (%)",
+    "help": "Zoom out to reveal more forest at the sides. 100 fits the clearing; larger values crop closer.",
+    "min": 65,
+    "max": 145,
+    "step": 1,
+    "value": 100
+  },
+  "horizontalOffset": {
+    "type": "slider",
+    "text": "Horizontal position",
+    "help": "Move the clearing left or right without stretching it.",
+    "min": -35,
+    "max": 35,
+    "step": 1,
+    "value": 0
+  },
+  "verticalOffset": {
+    "type": "slider",
+    "text": "Vertical position",
+    "help": "Move the clearing up or down.",
+    "min": -12,
+    "max": 12,
+    "step": 1,
+    "value": 0
+  },
+  "fps": {
+    "type": "slider",
+    "text": "Frame rate",
+    "help": "30 is the default. Try 20 or 15 for lower background power use.",
+    "min": 10,
+    "max": 30,
+    "step": 1,
+    "value": 30
+  },
+  "glow": {
+    "type": "slider",
+    "text": "Character glow",
+    "help": "Glow is baked into a reusable character atlas, not recalculated per character each frame.",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 30
+  },
+  "intensity": {
+    "type": "slider",
+    "text": "Water and breeze intensity",
+    "help": "Controls flow speed, spray, foliage movement and drifting leaves. Zero keeps a quiet moving waterfall.",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 60
+  },
+  "wildlife": {
+    "type": "slider",
+    "text": "Pond wildlife frequency",
+    "help": "Zero disables fish and frog events. The deer remains, grazing and drinking.",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 45
+  },
+  "brightness": {
+    "type": "slider",
+    "text": "Scene brightness (%)",
+    "help": "Adjust character brightness without changing the daylight palette.",
+    "min": 50,
+    "max": 140,
+    "step": 1,
+    "value": 100
+  }
+}
