@@ -54,6 +54,14 @@
   let nextFrameAt = 0;
   let timer = 0;
   let animation = 0;
+  let refreshPeriod = 0;
+  let probeHandle = 0;
+  let probeLast = 0;
+  let probeCount = 0;
+  let probeAttempts = 0;
+  let nextCalibration = 0;
+  let calibrations = 0;
+  const probeSamples = new Float32Array(24);
   let hostPaused = false;
   let failed = false;
   let layoutDirty = true;
@@ -662,10 +670,68 @@
   function stop() {
     clearTimeout(timer);
     cancelAnimationFrame(animation);
+    cancelAnimationFrame(probeHandle);
     timer = 0;
     animation = 0;
+    probeHandle = 0;
     lastFrame = 0;
     nextFrameAt = 0;
+  }
+
+  function requestCalibration() {
+    nextCalibration = 0;
+  }
+
+  function startCalibration(now) {
+    if (probeHandle || isPaused()) return;
+    probeLast = 0;
+    probeCount = 0;
+    probeAttempts = 0;
+    nextCalibration = now + 5000;
+    probeHandle = requestAnimationFrame(probeFrame);
+  }
+
+  // A brief, bounded probe tracks the active display, including duplicated or power-saving modes.
+  function probeFrame(now) {
+    probeHandle = 0;
+    if (isPaused()) return;
+    if (probeLast) {
+      const delta = now - probeLast;
+      if (delta >= 4 && delta <= 55) probeSamples[probeCount++] = delta;
+    }
+    probeLast = now;
+    if (++probeAttempts < 48 && probeCount < probeSamples.length) {
+      probeHandle = requestAnimationFrame(probeFrame);
+      return;
+    }
+    if (probeCount < 12) return;
+    const sorted = probeSamples.subarray(0, probeCount).sort();
+    const median = sorted[probeCount >> 1];
+    const low = sorted[probeCount >> 2];
+    const high = sorted[(probeCount * 3) >> 2];
+    if (high - low > median * 0.15) return;
+    refreshPeriod = median;
+    calibrations++;
+    nextCalibration = now + 30000;
+  }
+
+  function frameStride() {
+    if (!refreshPeriod) return 0;
+    const refreshesPerFrame = 1000 / refreshPeriod / settings.fps;
+    return Math.max(1, Math.ceil(refreshesPerFrame - 0.05));
+  }
+
+  function requestFrameNow() {
+    if (!isPaused() && !timer && !animation) animation = requestAnimationFrame(frame);
+  }
+
+  // Wake one refresh plus a coarse Windows timer tick (~15.6 ms) early, then wait on rAF,
+  // so battery-mode timer slack cannot miss the target vblank.
+  function scheduleNext(now) {
+    const lead = refreshPeriod ? refreshPeriod + 16 : 5;
+    const delay = nextFrameAt - now - lead;
+    if (delay > 1) schedule(delay);
+    else requestFrameNow();
   }
 
   function schedule(delay = 0) {
@@ -680,10 +746,12 @@
     animation = 0;
     if (isPaused()) return;
     const start = performance.now();
-    const interval = 1000 / settings.fps;
-    // Keep an absolute deadline: resetting it to each rAF timestamp accumulates drift.
-    if (nextFrameAt && now < nextFrameAt - 1.5) {
-      schedule(Math.max(0, nextFrameAt - now - 5));
+    if (start >= nextCalibration) startCalibration(start);
+    const stride = frameStride();
+    const interval = stride ? stride * refreshPeriod : 1000 / settings.fps;
+    const tolerance = stride ? refreshPeriod * 0.5 : 1.5;
+    if (nextFrameAt && now < nextFrameAt - tolerance) {
+      scheduleNext(now);
       return;
     }
     const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.15) : 0;
@@ -710,14 +778,21 @@
     if (showStats && now - statsUpdated > 1000) {
       const stats = getStats();
       statsBox.textContent = `${stats.actualFps.toFixed(1)} / ${settings.fps} FPS\n` +
+        `Display: ${stats.refreshHz ? stats.refreshHz.toFixed(2) + " Hz" : "measuring"}` +
+        `${stats.frameStride ? ` | every ${stats.frameStride} refreshes = ${stats.targetFps.toFixed(2)} FPS` : ""}\n` +
         `Draw: ${stats.averageDrawMs.toFixed(2)} ms avg / ${stats.maxDrawMs.toFixed(2)} ms max\n` +
         `Canvas buffers: ${stats.canvasBufferMiB.toFixed(1)} MiB (not total process memory)\n` +
         `Ripples: ${stats.activeRipples}/20 | wildlife events: ${eventCount}`;
       statsUpdated = now;
     }
-    nextFrameAt = (nextFrameAt || now) + interval;
-    if (nextFrameAt < now) nextFrameAt = now + interval;
-    schedule(Math.max(0, nextFrameAt - performance.now() - 5));
+    if (stride) {
+      // Re-anchor to the actual vblank timestamp so estimate errors cannot accumulate.
+      nextFrameAt = now + interval;
+    } else {
+      nextFrameAt = (nextFrameAt || now) + interval;
+      if (nextFrameAt < now) nextFrameAt = now + interval;
+    }
+    scheduleNext(performance.now());
   }
 
   function getStats() {
@@ -730,6 +805,10 @@
     return {
       frames, time, flowTime, paused: isPaused(), scheduled: Boolean(timer || animation),
       settings: { ...settings }, wildlifeEvents: eventCount,
+      refreshHz: refreshPeriod ? 1000 / refreshPeriod : 0,
+      frameStride: frameStride(),
+      targetFps: refreshPeriod ? 1000 / (frameStride() * refreshPeriod) : settings.fps,
+      calibrations,
       actualFps: activeMilliseconds > 0 ? measuredFrames * 1000 / activeMilliseconds : 0,
       averageDrawMs: sampleCount ? total / sampleCount : 0,
       maxDrawMs: max, sampleCount,
@@ -781,17 +860,32 @@
     }
     hostPaused = state.IsPaused;
     stop();
-    if (!hostPaused) schedule();
+    if (!hostPaused) {
+      requestCalibration();
+      schedule();
+    }
   };
 
   window.sereneWaters = Object.freeze({ getStats });
   addEventListener("resize", () => {
     layoutDirty = true;
+    requestCalibration();
     schedule();
   });
+  function watchResolution() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+      requestCalibration();
+      watchResolution();
+    }, { once: true });
+  }
+  watchResolution();
+  if (screen.addEventListener) screen.addEventListener("change", requestCalibration);
   document.addEventListener("visibilitychange", () => {
     stop();
-    if (!document.hidden) schedule();
+    if (!document.hidden) {
+      requestCalibration();
+      schedule();
+    }
   });
   addEventListener("pagehide", stop);
   addEventListener("pageshow", () => schedule());
