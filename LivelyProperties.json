@@ -29,7 +29,7 @@
   "fps": {
     "type": "slider",
     "text": "Frame rate",
-    "help": "30 is the default. Try 20 or 15 for lower background power use.",
+    "help": "Maximum frame rate. Frames snap to whole display refreshes for even pacing, e.g. 30 becomes 25 FPS on a 50 Hz TV and 28.8 FPS at 144 Hz. Try 20 or 15 for lower power use.",
     "min": 10,
     "max": 30,
     "step": 1,

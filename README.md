@@ -30,7 +30,7 @@ Extra width reveals more cached forest on either side.
 | Scene size | 100% | 65-145%; smaller reveals more trees, larger crops closer |
 | Horizontal position | 0 | Moves the clearing left/right |
 | Vertical position | 0 | Moves the clearing up/down |
-| Frame rate | 30 | 10-30 FPS; 15 or 20 uses less background processing |
+| Frame rate | 30 | 10-30 FPS maximum, snapped to the display refresh (see below) |
 | Character glow | 30 | Subtle glow baked into the character cache |
 | Water and breeze intensity | 60 | Flow speed, spray, leaves and foliage motion |
 | Pond wildlife frequency | 45 | Fish/frog events; zero disables pond wildlife |
@@ -60,6 +60,30 @@ The forest and pond base are cached on a separate canvas. A reusable glyph atlas
 includes the glow, avoiding live text layout and blur for each animated character.
 Animation uses bounded pools (20 ripples, 3 pond animals), and a timer/rAF scheduler
 targets 30 FPS rather than continuously polling at the monitor's refresh rate.
+
+### Refresh-aligned frame pacing
+
+A frame rate that does not divide the display refresh produces alternating short
+and long frames, which reads as stutter or varying speed. This is common when
+duplicating to a TV (often 50 Hz or 59.94 Hz) or when a laptop lowers its refresh
+rate on battery. The wallpaper therefore measures the active refresh rate with a
+short, bounded probe (at most 48 display callbacks) and renders on every Nth
+refresh, choosing the smallest N that does not exceed the Frame rate setting:
+
+| Display | Frame rate 30 becomes |
+| --- | --- |
+| 60 Hz / 59.94 Hz | every 2nd refresh, 30 / 29.97 FPS |
+| 50 Hz | every 2nd refresh, 25 FPS |
+| 24 Hz or 30 Hz | every refresh, 24 / 30 FPS |
+| 144 Hz | every 5th refresh, 28.8 FPS |
+
+The probe re-runs every 30 seconds, and after resize, resolution or screen
+changes, visibility changes and Lively resume, so connecting a TV is detected
+within about 30 seconds. Until the first measurement succeeds, or if callbacks
+are too irregular to measure, the previous time-based 30 FPS pacing is used.
+The scheduler wakes roughly one refresh early, so the coarser timers Windows may
+use on battery do not miss the target refresh. Animation speed uses real elapsed
+time, so the slightly lower frame rate on 50 Hz does not slow the scene.
 The internal raster is capped at roughly 60,000 character cells regardless of
 display DPI; the renderer deliberately does not multiply resolution by device
 pixel ratio. Side trees are generated only on a framing/appearance change.
@@ -73,7 +97,8 @@ hidden or Lively sends `IsPaused: true`. Its simulation resumes without a
 catch-up burst. `LivelyInfo.json` enables the documented `--pause-event true`
 interface. Actual pause behaviour also depends on your Lively performance rules.
 
-For a browser diagnostics overlay, open `index.html?stats=1`. For console-based
+For a browser diagnostics overlay, open `index.html?stats=1`; it also shows the
+measured refresh rate and refresh stride. For console-based
 checks, `sereneWaters.getStats()` returns the settings, frame counts, average and
 maximum recent JavaScript draw cost, active pools and estimated canvas storage.
 The canvas estimate is **not total RAM or GPU memory**: browser/webview overhead
