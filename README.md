@@ -33,8 +33,8 @@ Extra width reveals more cached forest on either side.
 | Frame rate | 30 | 10-30 FPS maximum, snapped to the display refresh (see below) |
 | Character glow | 30 | Subtle glow baked into the character cache |
 | Water and breeze intensity | 60 | Flow speed, spray, leaves and foliage motion |
-| Pond wildlife frequency | 45 | Fish/frog events; zero disables pond wildlife |
-| Scene brightness | 100% | Adjusts the daylight character palette |
+| Pond wildlife frequency | 45 | Fish/frog events and fireflies; zero also hides the dragonfly |
+| Scene brightness | 100% | Adjusts the evening character palette |
 
 Lively saves these settings per wallpaper/display. Use **Restore Default** after
 updating the source if new controls do not appear. In a normal browser, settings
@@ -49,7 +49,12 @@ use their defaults; they are not saved outside Lively.
 - A medium pond with moving highlights, tree/cascade reflections and lily pads.
 - Occasional jumping fish, frog splashes and a hovering dragonfly.
 - A deer cycles through grazing, looking up, ear/tail movements and drinking.
-- Layered old trees, roots, moss, ferns, falling leaves and sunlit drifting motes.
+- Evening lighting with cool blue-violet shadows, warm foliage and muted silver water.
+- Layered old trees with asymmetric, curving and occasionally forked roots, moss,
+  ferns, falling leaves and faint drifting motes.
+- Sparse amber-green fireflies drift and fade in and out near the pond and bushes.
+  At most 12 are considered per frame, using the existing glyph atlas with no
+  additional canvas, live blur or growing particle pool.
 - Up to 180 leaf clusters sway in slow, travelling gusts along visible canopy and
   bush edges. The water and breeze intensity control adjusts their movement;
   zero stops the leaf sway. Opaque tree silhouettes remain fixed.
