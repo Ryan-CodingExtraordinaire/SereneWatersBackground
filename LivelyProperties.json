@@ -56,7 +56,7 @@
   "wildlife": {
     "type": "slider",
     "text": "Pond wildlife frequency",
-    "help": "Zero disables fish and frog events. The deer remains, grazing and drinking.",
+    "help": "Controls fish, frog and occasional firefly activity. Zero also hides the dragonfly; the deer remains, grazing and drinking.",
     "min": 0,
     "max": 100,
     "step": 1,
@@ -65,7 +65,7 @@
   "brightness": {
     "type": "slider",
     "text": "Scene brightness (%)",
-    "help": "Adjust character brightness without changing the daylight palette.",
+    "help": "Adjust character brightness without changing the evening palette.",
     "min": 50,
     "max": 140,
     "step": 1,

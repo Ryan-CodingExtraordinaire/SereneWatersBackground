@@ -15,14 +15,15 @@
   const CH = 14;
   const TILE_W = 12;
   const TILE_H = 18;
-  const BACKGROUND = "#080f11";
+  const BACKGROUND = "#0c101b";
   const palette = [
-    "#1b2d2e", "#29403b", "#3b5848", "#526e50", "#6e8959",
-    "#8aa16a", "#aaba82", "#d3d5a5", "#3a4740", "#5a604e",
-    "#7c7d60", "#a09b77", "#294b55", "#356875", "#44848b",
-    "#65a0a0", "#91c5bd", "#bfdfd1", "#edf3e6", "#745940",
-    "#9e7851", "#c39a68", "#e0bc89", "#8fa085", "#cfcc9b",
-    "#343d43", "#576269", "#7c878b", "#a5adad", "#455159"
+    "#202b39", "#303e43", "#455447", "#60664c", "#7e7955",
+    "#9c8b62", "#b8a074", "#d5b68b", "#3b4149", "#585851",
+    "#797361", "#a38d72", "#29394f", "#374f66", "#506d80",
+    "#738e9f", "#9fb6c5", "#c3ceda", "#e3dfe8", "#665044",
+    "#917057", "#bc906a", "#deb68a", "#858779", "#d9b786",
+    "#303542", "#4b5363", "#6c7585", "#9a98a6", "#3b475b",
+    "#88864b", "#c6c774", "#f0df9b"
   ];
   const settings = {
     sceneScale: 100, horizontalOffset: 0, verticalOffset: 0,
@@ -213,11 +214,26 @@
       foliage(x + direction * length, by - length * 0.25,
         length * 0.85, height * 0.13, Math.max(1, shade - 1), seed + branch, opaque);
     }
-    for (let root = -1; root <= 1; root += 2) {
-      for (let j = 0; j < width * 3 + 3; j++) {
-        if (opaque) eraseCells(x + root * (width + j), base + j * 0.19);
-        glyph(x + root * (width + j), base + j * 0.19,
-          root < 0 ? "_" : "\\", shade + 1);
+    const rootCount = 3 + Math.floor(hash(seed, 31) * 3);
+    const trunkX = x + Math.sin(seed) * width * 0.5;
+    for (let root = 0; root < rootCount; root++) {
+      const direction = root % 2 ? 1 : -1;
+      const length = width * (1.3 + hash(root, seed, 32) * 2.8) + 2;
+      const slope = 0.08 + hash(root, seed, 33) * 0.38;
+      const curve = hash(root, seed, 34) * 0.9;
+      const origin = trunkX + direction * width * (0.25 + root / rootCount * 0.6);
+      let previousY = base;
+      for (let j = 0; j < length; j++) {
+        const rx = origin + direction * j;
+        const ry = base + j * slope + Math.sin(j * 0.45 + root) * curve;
+        const descending = Math.floor(ry) > Math.floor(previousY);
+        if (opaque) eraseCells(rx, ry);
+        glyph(rx, ry, descending ? (direction < 0 ? "/" : "\\") : "_",
+          shade + (hash(j, root, seed) > 0.7 ? 0 : 1));
+        if (j === Math.floor(length * 0.6) && hash(root, seed, 35) > 0.45) {
+          text(rx, ry + 0.8, direction < 0 ? "/_" : "_\\", shade);
+        }
+        previousY = ry;
       }
     }
   }
@@ -629,13 +645,27 @@
 
   function atmosphere() {
     const breeze = settings.intensity / 100;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 10; i++) {
       const x = 55 + hash(i, 14) * 136;
       const y = 14 + hash(i, 15) * 48;
       const phase = (time * (0.018 + hash(i, 18) * 0.025) + hash(i, 16)) % 1;
-      if (i < 8 + breeze * 22) {
-        glyph(x + Math.sin(time * 0.2 + i) * 2, y + phase * 10, ".", i % 4 ? 6 : 7);
+      if (i < 3 + breeze * 7) {
+        glyph(x + Math.sin(time * 0.2 + i) * 2, y + phase * 10, ".", 3);
       }
+    }
+    if (settings.wildlife > 0) {
+      for (let i = 0; i < 12; i++) {
+        if (hash(i, 61) > settings.wildlife / 100) continue;
+        const cycle = 9 + hash(i, 62) * 9;
+        const phase = (time / cycle + hash(i, 63)) % 1;
+        if (phase >= 0.24) continue;
+        const pulse = Math.sin(phase / 0.24 * Math.PI);
+        const x = 56 + hash(i, 64) * 138 + Math.sin(time * 0.43 + i) * 3;
+        const y = 44 + hash(i, 65) * 31 + Math.sin(time * 0.65 + i * 2) * 0.8;
+        target.globalAlpha = pulse;
+        glyph(x, y, pulse > 0.8 ? "*" : ".", pulse > 0.8 ? 32 : pulse > 0.4 ? 31 : 30);
+      }
+      target.globalAlpha = 1;
     }
     for (let i = 0; i < Math.floor(breeze * 12); i++) {
       const phase = (flowTime * 0.025 + hash(i, 24)) % 1;
